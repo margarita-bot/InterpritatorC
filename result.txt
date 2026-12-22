@@ -1,0 +1,10 @@
+.method public static main([Ljava/lang/String;)V
+bipush 1
+istore_0
+L1:
+iload_0
+bipush 10
+if_icmplt L2
+iinc 0 1
+goto L1
+L2:
