@@ -49,9 +49,19 @@ public class SyntaxLR {
         this.errorMessage = Errors.syntaxError(e, vxod);
         return conditionStack.peek();
     }
-    private void simanticError(String id){
-
+    private int simanticTypeError(String e){
+        this.errorMessage = Errors.simanticTypeError(e);
+        return conditionStack.peek();
     }
+    private int simanticError(String e){
+        this.errorMessage = Errors.simanticError(e);
+        return conditionStack.peek();
+    }
+    private int simanticValError(String e){
+        this.errorMessage = Errors.simanticValError(e);
+        return conditionStack.peek();
+    }
+
     private int longSlot(int index) {
         return 1 + index * 2;
     }
@@ -213,7 +223,7 @@ public class SyntaxLR {
                             resFile.println("ladd");
                             resFile.println("lstore " + slot);
                         }else {
-                            return syntaxerror("Переменная " + peremId.peek() +  " не объявлена");
+                            return simanticTypeError(peremId.peek());
                         }
                         pereh(12);
                     }
@@ -242,7 +252,7 @@ public class SyntaxLR {
                 case 14: {
                     if (parsingStack.peek().type == 'R' && parsingStack.peek().token == EnumSpecialSymbols.ASSIGN){
                         int index = id.indexOf(peremId.peek());
-                        if (type.get(index).token == EnumSpecialWords.NO_TYPE) return syntaxerror("Переменная " + peremId.peek() + " не объявлена");
+                        if (type.get(index).token == EnumSpecialWords.NO_TYPE) return simanticTypeError(peremId.peek());
 
                         sdvig();
                     }
@@ -260,7 +270,7 @@ public class SyntaxLR {
                         String name = parsingStack.peek().znac;
                         int index = id.indexOf(name);
                         if (val.get(index) == null) {
-                            return syntaxerror("Переменной " + name + " не присвоено значение");
+                            return simanticValError(parsingStack.peek().znac);
                         }
                         resFile.println("lload " + longSlot(index));
                         priv(1, new TokenType('P', EnumRules.ZNACH.getValue(), EnumRules.ZNACH.getIndex(), EnumRules.ZNACH));
@@ -409,7 +419,7 @@ public class SyntaxLR {
                             type.set(index, new TokenType(index, globalPeremType));
                             pereh(33);
                         }
-                        else return syntaxerror("Переменная " + parsingStack.peek().znac + " уже объявлена");
+                        else return syntaxerror(peremId.peek());
                     }
                     else {
                         return syntaxerror("идентификатор");
@@ -439,7 +449,7 @@ public class SyntaxLR {
                             type.set(index, new TokenType(index, globalPeremType));
                             pereh(31);
                         }else {
-                            return syntaxerror("Переменная " + parsingStack.peek().znac + " уже объявлена");
+                            return syntaxerror(parsingStack.peek().znac);
                         }
                     }
                     else {
@@ -466,7 +476,7 @@ public class SyntaxLR {
                             type.add(new TokenType(index, globalPeremType));
                             pereh(33);
                         }
-                        else return syntaxerror("Переменная " + parsingStack.peek().znac + " уже объявлена");
+                        else return simanticError(parsingStack.peek().znac);
                     }
                     else {
                         return syntaxerror("идентификатор");
@@ -548,6 +558,7 @@ public class SyntaxLR {
                     else if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.LOGI) pereh(54);
                     else if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.YSLOVIE) pereh(55);
                     else if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.LOGNE) pereh(58);
+                    else if (parsingStack.peek().type == 'R' && parsingStack.peek().token == EnumSpecialSymbols.NOT) pereh(59);
                     else if (parsingStack.peek().type == 'R' && parsingStack.peek().token == EnumSpecialSymbols.LEFT_BRACE) pereh(64);//(
                     else if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.ZNACH) pereh(67);
                     else if (parsingStack.peek().type == 'I' && parsingStack.peek().token == EnumSpecialWords.IDENTIFIER) pereh(74);
@@ -870,16 +881,20 @@ public class SyntaxLR {
                     break;
                 }
                 case 62: {
-                    if (tokens.get(index).type == 'R' && tokens.get(index).token == EnumSpecialSymbols.RIGHT_BRACE) priv(4,
-                            new TokenType('P', EnumRules.LOGNE.getValue(), EnumRules.LOGNE.getIndex(), EnumRules.LOGNE));//)
+                    if (parsingStack.peek().type == 'R' && parsingStack.peek().token == EnumSpecialSymbols.RIGHT_BRACE){
+                        poliz.add("!");
+                        priv(4, new TokenType('P', EnumRules.LOGNE.getValue(), EnumRules.LOGNE.getIndex(), EnumRules.LOGNE));//)
+                    }
                     else {
                         return syntaxerror(")");
                     }
                     break;
                 }
                 case 63: {
-                    if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.ZNACH) priv(2,
-                            new TokenType('P', EnumRules.LOGNE.getValue(), EnumRules.LOGNE.getIndex(), EnumRules.LOGNE));
+                    if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.ZNACH) {
+                        poliz.add("!");
+                        priv(2, new TokenType('P', EnumRules.LOGNE.getValue(), EnumRules.LOGNE.getIndex(), EnumRules.LOGNE));
+                    }
                     else return conditionStack.peek();
                     break;
                 }
@@ -993,8 +1008,8 @@ public class SyntaxLR {
                 case 74: {
                     if (parsingStack.peek().type == 'I' && parsingStack.peek().token == EnumSpecialWords.IDENTIFIER){
                         int index = parsingStack.peek().index;
-                        if(type.get(index) == null){
-                            return syntaxerror("Переменная " + parsingStack.peek().znac + " не объявлена");
+                        if(type.get(index).token == EnumSpecialWords.NO_TYPE){
+                            return simanticTypeError(parsingStack.peek().znac);
                         }
                         poliz.add(parsingStack.peek().znac);
                         resFile.println("lload " + (1 + index * 2));

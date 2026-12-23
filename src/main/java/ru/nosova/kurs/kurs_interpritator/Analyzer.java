@@ -31,7 +31,6 @@ public class Analyzer {
                     counter++;
                     continue;
                 }
-
                 if(isChar(curr)) {
                     while (counter < str.length() &&
                             (isChar(str.charAt(counter)) || isNum(str.charAt(counter)))) {
@@ -57,38 +56,24 @@ public class Analyzer {
                         tmp.append(str.charAt(counter));
                         counter++;
                     }
-
-                    // Проверяем, что после числа нет недопустимых символов
                     if (tmp.length() == 2 ||
                             (counter < str.length() &&
                                     (isChar(str.charAt(counter)) || isNum(str.charAt(counter))))) {
                         errors.add(Errors.lexicalError(tmp.toString()));
                         return errors;
                     }
-
                     String hex = tmp.substring(2);
-
-                    try {
-                        long value = Long.parseLong(hex, 16);
-
-                        if (value > 0xFFFFFFFFL) {
-                            errors.add(Errors.lexicalError(tmp.toString()));
-                            return errors;
-                        }
-
-                        String literalValue = tmp.toString();
-
-                        result.add(Map.of(literalValue, EnumSpecialWords.LITERAL));
-
-                        if (!literal.contains(literalValue)) {
-                            literal.add(literalValue);
-                        }
-
-                    } catch (NumberFormatException e) {
+                    long value = Long.parseLong(hex, 16);
+                    if (value > 0xFFFFFFFFL) {
                         errors.add(Errors.lexicalError(tmp.toString()));
                         return errors;
                     }
-
+                    String literalValue = tmp.toString();
+                    if (hex.length() != 4 && hex.length() != 8) {
+                        errors.add(Errors.lexicalError(tmp.toString()));
+                        return errors;
+                    }
+                    result.add(Map.of(literalValue, EnumSpecialWords.LITERAL));
                     counter--;
                 }
                 else if(isNum(curr)){

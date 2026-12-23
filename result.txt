@@ -1,11 +1,15 @@
 .method public static main([Ljava/lang/String;)V
-ldc2_w 123
+ldc2_w 1
 lstore 1
 L1:
-iload_0
+lload 1
 ldc2_w 10
 lcmp
-iflt L2
+ifge L2
+lload 1
+ldc2_w 15
+lcmp
+ifle L2
 lload 1
 lconst_1
 ladd
