@@ -9,7 +9,6 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-
 <BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.nosova.kurs.kurs_interpritator.MainController">
    <top>
       <HBox BorderPane.alignment="CENTER">
@@ -66,13 +65,16 @@
                   <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
                </HBox.margin>
                <children>
-                  <TableView fx:id="tokenTable">
+                  <TableView fx:id="tokenTable" minWidth="400.0">
                     <columns>
                       <TableColumn fx:id="typeColom" prefWidth="75.0" text="Тип" />
                       <TableColumn fx:id="znachColom" prefWidth="75.0" text="Значение" />
                         <TableColumn fx:id="indexColom" prefWidth="75.0" text="Индекс" />
                         <TableColumn fx:id="tokenColom" prefWidth="75.0" text="Токен" />
                     </columns>
+                     <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                     </columnResizePolicy>
                   </TableView>
                </children>
             </VBox>

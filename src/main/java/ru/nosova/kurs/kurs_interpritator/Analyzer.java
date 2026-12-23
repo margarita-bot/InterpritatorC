@@ -44,9 +44,52 @@ public class Analyzer {
                     if (specialWord != null) {
                         result.add(Map.of(word, specialWord));
                     }else {
-                        result.add(Map.of(word, EnumSpecialWords.IDENTIFIER));
-                        if(!identifier.contains(word)) identifier.add(word);
+                        String id = word.length() > 15 ? word.substring(0, 15) : word;
+                        result.add(Map.of(id, EnumSpecialWords.IDENTIFIER));
+                        if(!identifier.contains(id)) identifier.add(id);
                     }
+                }
+                else if (curr == '0' && counter+1 < str.length()
+                        && (str.charAt(counter+1) == 'x')) {
+                    tmp.append("0x");
+                    counter += 2;
+                    while (counter < str.length() && isNum(str.charAt(counter))) {
+                        tmp.append(str.charAt(counter));
+                        counter++;
+                    }
+
+                    // Проверяем, что после числа нет недопустимых символов
+                    if (tmp.length() == 2 ||
+                            (counter < str.length() &&
+                                    (isChar(str.charAt(counter)) || isNum(str.charAt(counter))))) {
+                        errors.add(Errors.lexicalError(tmp.toString()));
+                        return errors;
+                    }
+
+                    String hex = tmp.substring(2);
+
+                    try {
+                        long value = Long.parseLong(hex, 16);
+
+                        if (value > 0xFFFFFFFFL) {
+                            errors.add(Errors.lexicalError(tmp.toString()));
+                            return errors;
+                        }
+
+                        String literalValue = tmp.toString();
+
+                        result.add(Map.of(literalValue, EnumSpecialWords.LITERAL));
+
+                        if (!literal.contains(literalValue)) {
+                            literal.add(literalValue);
+                        }
+
+                    } catch (NumberFormatException e) {
+                        errors.add(Errors.lexicalError(tmp.toString()));
+                        return errors;
+                    }
+
+                    counter--;
                 }
                 else if(isNum(curr)){
                     while (counter < str.length() && isNum(str.charAt(counter))) {
@@ -99,7 +142,8 @@ public class Analyzer {
     }
 
     private boolean isNum (char curr){
-        return (curr >= '0' && curr <= '9');
+        return (curr >= '0' && curr <= '9') ||
+                (curr >= 'a' && curr <= 'f');
     }
 
     public List<String> getLexicalTable(){

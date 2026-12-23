@@ -52,6 +52,9 @@ public class SyntaxLR {
     private void simanticError(String id){
 
     }
+    private int longSlot(int index) {
+        return 1 + index * 2;
+    }
 
     public SyntaxLR(List<TokenType> tokens, List<String> id) {
         this.tokens = tokens;
@@ -204,7 +207,11 @@ public class SyntaxLR {
                     if (parsingStack.peek().type == 'R' && parsingStack.peek().token == EnumSpecialSymbols.PLUS_PLUS) {
                         int i = id.indexOf(peremId.peek());
                         if (val.get(i) != null) {
-                            resFile.println("iinc " + i + " 1");
+                            int slot = longSlot(i);
+                            resFile.println("lload " + slot);
+                            resFile.println("lconst_1");
+                            resFile.println("ladd");
+                            resFile.println("lstore " + slot);
                         }else {
                             return syntaxerror("Переменная " + peremId.peek() +  " не объявлена");
                         }
@@ -255,7 +262,7 @@ public class SyntaxLR {
                         if (val.get(index) == null) {
                             return syntaxerror("Переменной " + name + " не присвоено значение");
                         }
-                        resFile.println("iload_" + index);
+                        resFile.println("lload " + longSlot(index));
                         priv(1, new TokenType('P', EnumRules.ZNACH.getValue(), EnumRules.ZNACH.getIndex(), EnumRules.ZNACH));
                     }
                     else return conditionStack.peek();
@@ -266,8 +273,16 @@ public class SyntaxLR {
                         String perem = peremId.peek();
                         int i = id.indexOf(perem);
                         if (type.get(i) != null) {
-                            val.set(i, Long.valueOf(parsingStack.peek().znac));
-                            resFile.println("bipush " + parsingStack.peek().znac);
+                            String value = parsingStack.peek().znac;
+                            long num;
+                            if(value.startsWith("0x"))
+                            {
+                                num = Long.parseLong(value.substring(2), 16);
+                            } else {
+                                num = Long.parseLong(value);
+                            }
+                            val.set(i, num);
+                            resFile.println("ldc2_w " + num);
                         }
                         priv(1, new TokenType('P', EnumRules.ZNACH.getValue(), EnumRules.ZNACH.getIndex(), EnumRules.ZNACH));
                     }
@@ -354,11 +369,11 @@ public class SyntaxLR {
                 case 24: {
                     if (parsingStack.peek().type == 'P' && parsingStack.peek().token == EnumRules.ZNACH){
                         String znak = arifmOper.pop();
-                        if (znak.equals("+")) resFile.println("iadd");
-                        else if (znak.equals("-")) resFile.println("isub");
-                        else if (znak.equals("*")) resFile.println("imul");
-                        else if (znak.equals("/")) resFile.println("idiv");
-                        else if (znak.equals("%")) resFile.println("irem");
+                        if (znak.equals("+")) resFile.println("ladd");
+                        else if (znak.equals("-")) resFile.println("lsub");
+                        else if (znak.equals("*")) resFile.println("lmul");
+                        else if (znak.equals("/")) resFile.println("ldiv");
+                        else if (znak.equals("%")) resFile.println("lrem");
                         priv(3, new TokenType('P', EnumRules.EXPRESSION.getValue(), EnumRules.EXPRESSION.getIndex(), EnumRules.EXPRESSION));
                     }
                     else return conditionStack.peek();
@@ -375,8 +390,7 @@ public class SyntaxLR {
                 case 26: {
                     if (parsingStack.peek().type == 'R' && parsingStack.peek().token == EnumSpecialSymbols.SEMICOLON){
                         int i = id.indexOf(peremId.peek());
-                        resFile.println("istore_" + i);
-//                        peremId.pop();
+                        resFile.println("lstore " + longSlot(i));
                         priv(4, new TokenType('P', EnumRules.OPER.getValue(), EnumRules.OPER.getIndex(), EnumRules.OPER));
                     }
                     else return conditionStack.peek();
@@ -634,12 +648,13 @@ public class SyntaxLR {
                                 String perem = operSrav.pop();
                                 poliz.add(perem);
 
-                                if (perem.equals("<")) resFile.println("if_icmpge L2");
-                                else if (perem.equals(">")) resFile.println("if_icmple L2");
-                                else if (perem.equals("<=")) resFile.println("if_icmpgt L2");
-                                else if (perem.equals(">=")) resFile.println("if_icmplt L2");
-                                else if (perem.equals("==")) resFile.println("if_icmpne L2");
-                                else if (perem.equals("!=")) resFile.println("if_icmpeq L2");
+                                resFile.println("lcmp");
+                                if (perem.equals("<")) resFile.println("ifge L2");
+                                else if (perem.equals(">")) resFile.println("ifle L2");
+                                else if (perem.equals("<=")) resFile.println("ifgt L2");
+                                else if (perem.equals(">=")) resFile.println("iflt L2");
+                                else if (perem.equals("==")) resFile.println("ifne L2");
+                                else if (perem.equals("!=")) resFile.println("ifeq L2");
                             }
                             priv(3, new TokenType('P', EnumRules.LOGI.getValue(), EnumRules.LOGI.getIndex(), EnumRules.LOGI));//)
                         } else {
@@ -760,12 +775,13 @@ public class SyntaxLR {
                                 String perem = operSrav.pop();
                                 poliz.add(perem);
 
-                                if (perem.equals("<")) resFile.println("if_icmpge L2");
-                                else if (perem.equals(">")) resFile.println("if_icmple L2");
-                                else if (perem.equals("<=")) resFile.println("if_icmpgt L2");
-                                else if (perem.equals(">=")) resFile.println("if_icmplt L2");
-                                else if (perem.equals("==")) resFile.println("if_icmpne L2");
-                                else if (perem.equals("!=")) resFile.println("if_icmpeq L2");
+                                resFile.println("lcmp");
+                                if (perem.equals("<")) resFile.println("ifge L2");
+                                else if (perem.equals(">")) resFile.println("ifle L2");
+                                else if (perem.equals("<=")) resFile.println("ifgt L2");
+                                else if (perem.equals(">=")) resFile.println("iflt L2");
+                                else if (perem.equals("==")) resFile.println("ifne L2");
+                                else if (perem.equals("!=")) resFile.println("ifeq L2");
                             }
                             priv(1, new TokenType('P', EnumRules.LOGI.getValue(), EnumRules.LOGI.getIndex(), EnumRules.LOGI));//)
                         }
@@ -981,7 +997,7 @@ public class SyntaxLR {
                             return syntaxerror("Переменная " + parsingStack.peek().znac + " не объявлена");
                         }
                         poliz.add(parsingStack.peek().znac);
-                        resFile.println("iload_" + index);
+                        resFile.println("lload " + (1 + index * 2));
                         priv(1, new TokenType('P', EnumRules.ZNACH.getValue(), EnumRules.ZNACH.getIndex(), EnumRules.ZNACH));
                     }
                     else return conditionStack.peek();
@@ -989,9 +1005,16 @@ public class SyntaxLR {
                 }
                 case 75: {
                     if (parsingStack.peek().type == 'L' && parsingStack.peek().token == EnumSpecialWords.LITERAL){
-                        long lit = Long.parseLong(parsingStack.peek().znac);
-                        resFile.println("bipush " + lit);
-                        poliz.add(String.valueOf(lit));
+                        String value = parsingStack.peek().znac;
+                        long num;
+                        if(value.startsWith("0x"))
+                        {
+                            num = Long.parseLong(value.substring(2), 16);
+                        } else {
+                            num = Long.parseLong(value);
+                        }
+                        poliz.add(String.valueOf(num));
+                        resFile.println("ldc2_w " + num);
                         priv(1, new TokenType('P', EnumRules.ZNACH.getValue(), EnumRules.ZNACH.getIndex(), EnumRules.ZNACH));
                     }
                     else return conditionStack.peek();

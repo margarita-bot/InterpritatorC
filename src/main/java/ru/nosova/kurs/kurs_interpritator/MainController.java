@@ -141,5 +141,4 @@ public class MainController {
             consolArea.setText(syntaxLR.getErrorMessage());
         }
     }
-
 }

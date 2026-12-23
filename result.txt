@@ -1,10 +1,14 @@
 .method public static main([Ljava/lang/String;)V
-bipush 1
-istore_0
+ldc2_w 123
+lstore 1
 L1:
 iload_0
-bipush 10
-if_icmplt L2
-iinc 0 1
+ldc2_w 10
+lcmp
+iflt L2
+lload 1
+lconst_1
+ladd
+lstore 1
 goto L1
 L2:
